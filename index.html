@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>✨ TaskFlow - Dynamic To-Do List</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: "Segoe UI", sans-serif;
+}
+
+body {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #141e30, #243b55);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: white;
+    padding: 20px;
+}
+
+.container {
+    width: 100%;
+    max-width: 600px;
+    background: rgba(255,255,255,0.10);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 25px;
+    padding: 30px;
+    box-shadow: 0 25px 60px rgba(0,0,0,0.35);
+}
+
+.header {
+    text-align: center;
+    margin-bottom: 25px;
+}
+
+.header h1 {
+    font-size: 38px;
+    margin-bottom: 8px;
+}
+
+.header p {
+    color: #cbd5e1;
+}
+
+.input-box {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.input-box input {
+    flex: 1;
+    padding: 15px;
+    border: none;
+    outline: none;
+    border-radius: 12px;
+    font-size: 16px;
+    background: rgba(255,255,255,0.95);
+    color: #222;
+}
+
+.add-btn {
+    border: none;
+    padding: 0 20px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #00e5ff, #0072ff);
+    color: white;
+    font-size: 22px;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.add-btn:hover {
+    transform: scale(1.08);
+}
+
+.stats {
+    display: flex;
+    justify-content: space-between;
+    background: rgba(0,0,0,0.18);
+    padding: 12px 16px;
+    border-radius: 12px;
+    margin-bottom: 18px;
+    color: #dbeafe;
+}
+
+#taskList {
+    list-style: none;
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.task {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(255,255,255,0.12);
+    margin-bottom: 12px;
+    padding: 15px;
+    border-radius: 15px;
+    transition: 0.3s;
+    animation: slideIn 0.3s ease;
+}
+
+.task:hover {
+    background: rgba(255,255,255,0.2);
+    transform: translateX(4px);
+}
+
+.task.completed .task-text {
+    text-decoration: line-through;
+    color: #94a3b8;
+}
+
+.check {
+    width: 22px;
+    height: 22px;
+    cursor: pointer;
+    accent-color: #00e5ff;
+}
+
+.task-text {
+    flex: 1;
+    font-size: 16px;
+    word-break: break-word;
+}
+
+.delete-btn {
+    border: none;
+    background: #ef4444;
+    color: white;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    cursor: pointer;
+    font-size: 16px;
+    transition: 0.3s;
+}
+
+.delete-btn:hover {
+    background: #dc2626;
+    transform: rotate(8deg) scale(1.1);
+}
+
+.empty {
+    text-align: center;
+    padding: 35px 10px;
+    color: #94a3b8;
+    font-size: 17px;
+}
+
+.clear-btn {
+    width: 100%;
+    margin-top: 15px;
+    padding: 12px;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    background: rgba(239,68,68,0.15);
+    color: #fca5a5;
+    font-size: 15px;
+}
+
+.clear-btn:hover {
+    background: rgba(239,68,68,0.3);
+}
+
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateY(15px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <h1>✨ TaskFlow</h1>
+        <p>Organize your day. One task at a time.</p>
+    </div>
+
+    <div class="input-box">
+        <input 
+            type="text" 
+            id="taskInput" 
+            placeholder="What needs to be done?"
+        >
+        <button class="add-btn" id="addBtn">+</button>
+    </div>
+
+    <div class="stats">
+        <span>Total: <b id="total">0</b></span>
+        <span>Completed: <b id="completed">0</b></span>
+        <span>Pending: <b id="pending">0</b></span>
+    </div>
+
+    <ul id="taskList">
+        <li class="empty">🌱 No tasks yet. Add your first task!</li>
+    </ul>
+
+    <button class="clear-btn" id="clearBtn">
+        🗑️ Clear Completed Tasks
+    </button>
+
+</div>
+
+<script>
+
+const taskInput = document.getElementById("taskInput");
+const addBtn = document.getElementById("addBtn");
+const taskList = document.getElementById("taskList");
+
+const total = document.getElementById("total");
+const completed = document.getElementById("completed");
+const pending = document.getElementById("pending");
+
+const clearBtn = document.getElementById("clearBtn");
+
+// Add Task
+function addTask() {
+
+    const text = taskInput.value.trim();
+
+    if (text === "") {
+        taskInput.focus();
+        return;
+    }
+
+    // Remove empty message
+    const emptyMessage = document.querySelector(".empty");
+    if (emptyMessage) {
+        emptyMessage.remove();
+    }
+
+    // Create task element using DOM
+    const li = document.createElement("li");
+    li.className = "task";
+
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.className = "check";
+
+    const span = document.createElement("span");
+    span.className = "task-text";
+    span.textContent = text;
+
+    const deleteBtn = document.createElement("button");
+    deleteBtn.className = "delete-btn";
+    deleteBtn.innerHTML = "✕";
+
+    // Complete task
+    checkbox.addEventListener("change", function () {
+        li.classList.toggle("completed", checkbox.checked);
+        updateStats();
+    });
+
+    // Delete task
+    deleteBtn.addEventListener("click", function () {
+        li.remove();
+        checkEmpty();
+        updateStats();
+    });
+
+    li.appendChild(checkbox);
+    li.appendChild(span);
+    li.appendChild(deleteBtn);
+
+    taskList.appendChild(li);
+
+    taskInput.value = "";
+    taskInput.focus();
+
+    updateStats();
+}
+
+// Add button
+addBtn.addEventListener("click", addTask);
+
+// Enter key
+taskInput.addEventListener("keydown", function(event) {
+    if (event.key === "Enter") {
+        addTask();
+    }
+});
+
+// Update statistics
+function updateStats() {
+
+    const tasks = document.querySelectorAll(".task");
+    const completedTasks = document.querySelectorAll(".task.completed");
+
+    total.textContent = tasks.length;
+    completed.textContent = completedTasks.length;
+    pending.textContent = tasks.length - completedTasks.length;
+}
+
+// Show empty message
+function checkEmpty() {
+
+    const tasks = document.querySelectorAll(".task");
+
+    if (tasks.length === 0) {
+
+        const empty = document.createElement("li");
+
+        empty.className = "empty";
+        empty.textContent = "🌱 No tasks yet. Add your first task!";
+
+        taskList.appendChild(empty);
+    }
+}
+
+// Clear completed tasks
+clearBtn.addEventListener("click", function () {
+
+    const completedTasks = document.querySelectorAll(".task.completed");
+
+    completedTasks.forEach(function(task) {
+        task.remove();
+    });
+
+    checkEmpty();
+    updateStats();
+});
+
+</script>
+
+</body>
+</html>
